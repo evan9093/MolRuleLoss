@@ -40,6 +40,11 @@ MolRuleLoss/
 │   │   ├── rules.csv                  # 40 MMPA substructure substitution rules
 │   │   ├── vocabulary.json            # Substructure SMARTS vocabulary
 │   │   └── geometry.pkl               # Precomputed 3D molecular geometry graphs
+│   ├── freesolv/
+│   │   ├── split.csv                  # 8:1:1 scaffold split (513 / 64 / 65)
+│   │   ├── rules.csv                  # 65 MMPA substructure substitution rules
+│   │   ├── vocabulary.json            # Substructure SMARTS vocabulary
+│   │   └── geometry.pkl               # Precomputed 3D molecular geometry graphs
 │   └── molecular_weight/
 │       ├── chembl_molecular_weight.csv # ChEMBL 160–700 Da OOD split (>601 Da test)
 │       └── meta_data.json             # Dataset normalization statistics
@@ -48,6 +53,7 @@ MolRuleLoss/
     ├── utils.py                       # Random seed and file I/O helpers
     ├── lipophilicity.py               # GEM + MolRuleLoss on Lipophilicity
     ├── esol.py                        # GEM + MolRuleLoss on ESOL
+    ├── freesolv.py                    # GEM + MolRuleLoss on FreeSolv
     └── molecular_weight.py            # Adaptive rule matrix learning on Molecular Weight OOD
 ```
 
@@ -94,7 +100,21 @@ Reference five-seed results on NVIDIA A100 (seeds `1024–1028`):
 | Validation | 111 | `0.832 ± 0.043` | `0.675 ± 0.037` | `0.849 ± 0.016` |
 | **Test** | 113 | **`0.778 ± 0.034`** | **`0.576 ± 0.028`** | **`0.827 ± 0.015`** |
 
-### 3. Molecular Weight OOD (Adaptive Rule Matrix)
+### 3. FreeSolv (GEM + MolRuleLoss)
+
+```bash
+cd src
+python freesolv.py
+```
+
+Reference five-seed results on NVIDIA A100 (seeds `1024–1028`):
+
+| Partition | Molecules | RMSE | MAE | R² |
+|---|---:|---:|---:|---:|
+| Validation | 64 | `3.620 ± 0.142` | `2.718 ± 0.117` | `0.566 ± 0.034` |
+| **Test** | 65 | **`1.261 ± 0.198`** | **`0.924 ± 0.129`** | **`0.813 ± 0.061`** |
+
+### 4. Molecular Weight OOD (Adaptive Rule Matrix)
 
 This experiment predicts molecular weight from 12 explicit-hydrogen element counts (`H, C, O, N, F, S, Cl, Br, P, I, B, Si`) while jointly learning a `12 × 12` pairwise partial-derivative rule matrix directly from the training data (`≤ 601 Da`) and evaluating extrapolation on OOD molecules (`> 601 Da`).
 
