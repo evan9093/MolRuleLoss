@@ -24,11 +24,12 @@ MAX_EPOCHS = 350
 PATIENCE = 25
 ENCODER_LAYERS = 6
 ENCODER_DROPOUT = 0.2
-HIDDEN_SIZE = 128
-LEARNING_RATE = 0.0011
-WEIGHT_DECAY = 0.002
+HIDDEN_SIZE = 64
+HEAD_DROPOUT = 0.3
+LEARNING_RATE = 0.0013
+WEIGHT_DECAY = 0.0006
 GRADIENT_CLIP = 5.0
-RULE_LOSS_WEIGHT = 0.0037
+RULE_LOSS_WEIGHT = 0.0028
 RULE_WARMUP_EPOCHS = 10
 
 ATOM_FEATURES = (
@@ -134,8 +135,10 @@ class MolecularModel(nn.Module):
         self.joint_prediction = nn.Sequential(
             nn.Linear(32 + substructure_count, HIDDEN_SIZE),
             nn.GELU(),
+            nn.Dropout(HEAD_DROPOUT),
             nn.Linear(HIDDEN_SIZE, HIDDEN_SIZE),
             nn.GELU(),
+            nn.Dropout(HEAD_DROPOUT),
             nn.Linear(HIDDEN_SIZE, 1),
         )
 
@@ -165,10 +168,6 @@ class MolRuleLoss(nn.Module):
             "gradient_scale",
             torch.tensor(self.label_std / dataset.substructure_count_std, dtype=torch.float32),
         )
-        rule_weights = 1 / rules["std"].clip(lower=0.05).to_numpy() ** 2
-        self.register_buffer(
-            "rule_weights", torch.tensor(rule_weights / rule_weights.mean(), dtype=torch.float32)
-        )
 
     def forward(self, predicted_label, true_label, substructure_count_vector, epoch):
         prediction_loss = functional.mse_loss(predicted_label, true_label)
@@ -180,8 +179,7 @@ class MolRuleLoss(nn.Module):
             physical_gradient[:, self.rule_to_indices] - physical_gradient[:, self.rule_from_indices]
         )
         rule_error = (predicted_delta - self.rule_delta_values) / self.label_std
-        huber_error = functional.huber_loss(rule_error, torch.zeros_like(rule_error), reduction="none")
-        rule_loss = (huber_error * self.rule_weights).mean()
+        rule_loss = rule_error.square().mean()
         warmup = min(1.0, (epoch + 1) / RULE_WARMUP_EPOCHS)
         loss_ratio = prediction_loss.detach() / (rule_loss.detach() + 1e-8)
         return prediction_loss + RULE_LOSS_WEIGHT * warmup * loss_ratio * rule_loss

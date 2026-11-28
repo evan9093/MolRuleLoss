@@ -32,7 +32,12 @@ MolRuleLoss/
 ├── data/
 │   ├── lipophilicity/
 │   │   ├── split.csv                  # 8:1:1 scaffold split (3,360 / 420 / 420)
-│   │   ├── rules.csv                  # MMPA substructure substitution rules
+│   │   ├── rules.csv                  # 21 MMPA substructure substitution rules
+│   │   ├── vocabulary.json            # Substructure SMARTS vocabulary
+│   │   └── geometry.pkl               # Precomputed 3D molecular geometry graphs
+│   ├── esol/
+│   │   ├── split.csv                  # 8:1:1 scaffold split (893 / 111 / 113)
+│   │   ├── rules.csv                  # 40 MMPA substructure substitution rules
 │   │   ├── vocabulary.json            # Substructure SMARTS vocabulary
 │   │   └── geometry.pkl               # Precomputed 3D molecular geometry graphs
 │   └── molecular_weight/
@@ -42,6 +47,7 @@ MolRuleLoss/
     ├── GeoGNN.py                      # 3D geometric graph neural network (GEM)
     ├── utils.py                       # Random seed and file I/O helpers
     ├── lipophilicity.py               # GEM + MolRuleLoss on Lipophilicity
+    ├── esol.py                        # GEM + MolRuleLoss on ESOL
     └── molecular_weight.py            # Adaptive rule matrix learning on Molecular Weight OOD
 ```
 
@@ -58,7 +64,7 @@ pip install torch torch-geometric numpy pandas rdkit
 
 ## Reproduction
 
-Run either experiment directly from the `src/` directory. Both scripts train five independent random seeds (`1024–1028`), select the best checkpoint per seed by validation RMSE, and print per-seed and five-seed summary metrics (`mean ± std`). CUDA is used automatically when a GPU is available.
+Run any experiment directly from the `src/` directory. Each script trains five independent random seeds (`1024–1028`), selects the best checkpoint per seed by validation RMSE, and prints per-seed and five-seed summary metrics (`mean ± std`). CUDA is used automatically when a GPU is available.
 
 ### 1. Lipophilicity (GEM + MolRuleLoss)
 
@@ -71,10 +77,24 @@ Reference five-seed results on NVIDIA A100 (seeds `1024–1028`):
 
 | Partition | Molecules | RMSE | MAE | R² |
 |---|---:|---:|---:|---:|
-| Validation | 420 | `0.688 ± 0.026` | `0.518 ± 0.017` | `0.717 ± 0.021` |
-| **Test** | 420 | **`0.588 ± 0.041`** | **`0.450 ± 0.036`** | **`0.801 ± 0.028`** |
+| Validation | 420 | `0.563 ± 0.008` | `0.427 ± 0.003` | `0.801 ± 0.006` |
+| **Test** | 420 | **`0.580 ± 0.012`** | **`0.440 ± 0.012`** | **`0.698 ± 0.013`** |
 
-### 2. Molecular Weight OOD (Adaptive Rule Matrix)
+### 2. ESOL (GEM + MolRuleLoss)
+
+```bash
+cd src
+python esol.py
+```
+
+Reference five-seed results on NVIDIA A100 (seeds `1024–1028`):
+
+| Partition | Molecules | RMSE | MAE | R² |
+|---|---:|---:|---:|---:|
+| Validation | 111 | `0.832 ± 0.043` | `0.675 ± 0.037` | `0.849 ± 0.016` |
+| **Test** | 113 | **`0.778 ± 0.034`** | **`0.576 ± 0.028`** | **`0.827 ± 0.015`** |
+
+### 3. Molecular Weight OOD (Adaptive Rule Matrix)
 
 This experiment predicts molecular weight from 12 explicit-hydrogen element counts (`H, C, O, N, F, S, Cl, Br, P, I, B, Si`) while jointly learning a `12 × 12` pairwise partial-derivative rule matrix directly from the training data (`≤ 601 Da`) and evaluating extrapolation on OOD molecules (`> 601 Da`).
 
