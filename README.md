@@ -70,68 +70,26 @@ pip install torch torch-geometric numpy pandas rdkit
 
 ## Reproduction
 
-Run any experiment directly from the `src/` directory. Each script trains five independent random seeds (`1024–1028`), selects the best checkpoint per seed by validation RMSE, and prints per-seed and five-seed summary metrics (`mean ± std`). CUDA is used automatically when a GPU is available.
-
-### 1. Lipophilicity (GEM + MolRuleLoss)
+Run any script from the `src/` directory. Each script trains five random seeds (`1024–1028`), selects the best checkpoint per seed by validation RMSE, and reports per-seed and five-seed metrics (`mean ± std`). CUDA is used automatically when a GPU is available.
 
 ```bash
 cd src
 python lipophilicity.py
-```
-
-Reference five-seed results on NVIDIA A100 (seeds `1024–1028`):
-
-| Partition | Molecules | RMSE | MAE | R² |
-|---|---:|---:|---:|---:|
-| Validation | 420 | `0.563 ± 0.008` | `0.427 ± 0.003` | `0.801 ± 0.006` |
-| **Test** | 420 | **`0.580 ± 0.012`** | **`0.440 ± 0.012`** | **`0.698 ± 0.013`** |
-
-### 2. ESOL (GEM + MolRuleLoss)
-
-```bash
-cd src
 python esol.py
-```
-
-Reference five-seed results on NVIDIA A100 (seeds `1024–1028`):
-
-| Partition | Molecules | RMSE | MAE | R² |
-|---|---:|---:|---:|---:|
-| Validation | 111 | `0.832 ± 0.043` | `0.675 ± 0.037` | `0.849 ± 0.016` |
-| **Test** | 113 | **`0.778 ± 0.034`** | **`0.576 ± 0.028`** | **`0.827 ± 0.015`** |
-
-### 3. FreeSolv (GEM + MolRuleLoss)
-
-```bash
-cd src
 python freesolv.py
-```
-
-Reference five-seed results on NVIDIA A100 (seeds `1024–1028`):
-
-| Partition | Molecules | RMSE | MAE | R² |
-|---|---:|---:|---:|---:|
-| Validation | 64 | `3.620 ± 0.142` | `2.718 ± 0.117` | `0.566 ± 0.034` |
-| **Test** | 65 | **`1.261 ± 0.198`** | **`0.924 ± 0.129`** | **`0.813 ± 0.061`** |
-
-### 4. Molecular Weight OOD (Adaptive Rule Matrix)
-
-This experiment predicts molecular weight from 12 explicit-hydrogen element counts (`H, C, O, N, F, S, Cl, Br, P, I, B, Si`) while jointly learning a `12 × 12` pairwise partial-derivative rule matrix directly from the training data (`≤ 601 Da`) and evaluating extrapolation on OOD molecules (`> 601 Da`).
-
-```bash
-cd src
 python molecular_weight.py
 ```
 
-Reference five-seed results (seeds `1024–1028`, 2,000 epochs):
+Reference five-seed test results (`1024–1028`; MoleculeNet tasks evaluated on NVIDIA A100):
 
-| Partition | Molecules | RMSE (Da) | MAE (Da) | R² |
-|---|---:|---:|---:|---:|
-| Train (≤ 601 Da) | 1,654 | `0.014 ± 0.008` | `0.007 ± 0.005` | `1.000` |
-| Validation (≤ 601 Da) | 546 | `0.011 ± 0.006` | `0.007 ± 0.004` | `1.000` |
-| **OOD Test (> 601 Da)** | 500 | **`0.074 ± 0.071`** | **`0.036 ± 0.021`** | **`1.000`** |
+| Task | Script | Test Molecules | Test RMSE | Test MAE | Test R² |
+|---|---|---:|---:|---:|---:|
+| Lipophilicity (logD) | `src/lipophilicity.py` | 420 | `0.580 ± 0.012` | `0.440 ± 0.012` | `0.698 ± 0.013` |
+| ESOL (logS) | `src/esol.py` | 113 | `0.778 ± 0.034` | `0.576 ± 0.028` | `0.827 ± 0.015` |
+| FreeSolv (kcal/mol) | `src/freesolv.py` | 65 | `1.261 ± 0.198` | `0.924 ± 0.129` | `0.813 ± 0.061` |
+| Molecular Weight OOD (> 601 Da) | `src/molecular_weight.py` | 500 | `0.074 ± 0.071` | `0.036 ± 0.021` | `1.000 ± 0.000` |
 
-The learned pairwise derivative matrix recovers the true atomic-mass difference matrix with Pearson correlation `r = 0.9999`.
+In the Molecular Weight OOD task, the jointly learned `12 × 12` pairwise derivative matrix recovers the true atomic-mass difference matrix with Pearson correlation `r = 0.9999`.
 
 ## Citation
 
